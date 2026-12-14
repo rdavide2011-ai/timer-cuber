@@ -447,7 +447,7 @@ const VIEW={U:[.45,1.35,.9],D:[.45,-1.25,.95],R:[1.3,.7,.75],L:[-1.3,.7,.75],F:[
 const FACE_IT={U:'Alto',D:'Basso',L:'Sinistra',R:'Destra',F:'Davanti',B:'Dietro'};
 let renderer,scene,camera,cubeGroup,cubies=[],camDir,wantDir,camR=12,three=false,raf3=0,anim=null;
 let dragging=false,fr={cx:0,cy:0,sz:300},frInit=false,gW=0,gH=0,glOn=false,offSince=0;let cubeD=5.4;
-let sharedBody,sharedSticker;
+let sharedBody,sharedSticker,glowMesh;
 function roundedGeo(w,r){
 const s=new THREE.Shape(),x=-w/2,y=-w/2;
 s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
@@ -471,7 +471,7 @@ const d3=new THREE.PointLight(0x8fb0ff,.7,40);d3.position.set(-7,3,7);scene.add(
 {const cv=document.createElement('canvas');cv.width=cv.height=128;const c2=cv.getContext('2d');
 const g=c2.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(91,140,255,.75)');g.addColorStop(.5,'rgba(91,140,255,.22)');g.addColorStop(1,'rgba(91,140,255,0)');c2.fillStyle=g;c2.fillRect(0,0,128,128);
 const glow=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
-glow.rotation.x=-Math.PI/2;glow.position.y=-2.55;scene.add(glow);}
+glow.rotation.x=-Math.PI/2;glow.position.y=-2.55;scene.add(glow);glowMesh=glow;}
 cubeGroup=new THREE.Group();scene.add(cubeGroup);
 sharedBody=new THREE.BoxGeometry(.97,.97,.97);
 sharedSticker=roundedGeo(.84,.14);
@@ -571,7 +571,7 @@ sph.theta+=dt*.5;sph.phi+=(1.0-sph.phi)*dt*.8;
 camDir.setFromSpherical(sph);wantDir.copy(camDir);
 }
 const sc=cubeGroup.scale.x;if(sc<.999)cubeGroup.scale.setScalar(sc+(1-sc)*(1-Math.exp(-dt*8)));
-camDir.lerp(wantDir,1-Math.exp(-dt*5)).normalize();
+camDir.lerp(wantDir,1-Math.exp(-dt*5)).normalize();if(glowMesh){const gv=Math.max(0,Math.min(1,(camDir.y+.05)*5));glowMesh.material.opacity=gv;glowMesh.visible=gv>.01}
 const tv=Math.tan(35/2*Math.PI/180);
 cubeD+=((spinning()?5.9:5.3)-cubeD)*(1-Math.exp(-dt*6));camR=cubeD*gH/(Math.max(90,fr.sz)*2*tv);camera.near=Math.max(.5,camR-6);camera.far=camR+10;
 camera.setViewOffset(gW,gH,-(fr.cx-gW/2),-(fr.cy-gH/2),gW,gH);
