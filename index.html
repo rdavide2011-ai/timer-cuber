@@ -211,6 +211,17 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 #toast{position:absolute;left:50%;top:calc(var(--sat) + 12px);transform:translate(-50%,-160%);background:var(--text);color:var(--bg);padding:11px 18px;border-radius:15px;font-weight:700;font-size:14px;z-index:40;transition:transform .4s var(--ease);max-width:90%;text-align:center}
 #toast.on{transform:translate(-50%,0)}
 /* ---- effetti ---- */
+#autoBar{width:130px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);margin:14px auto 0;overflow:hidden;opacity:0;transition:opacity .3s}
+#autoBar i{display:block;height:100%;width:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));transform-origin:left;transform:scaleX(0)}
+#v-timer[data-s=done] #autoBar{opacity:1}
+#autoBar.run i{animation:autoBar 5s linear forwards}
+@keyframes autoBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#v-timer.leaving #tmResult,#v-timer.leaving #tmAvgs,#v-timer.leaving #tmBadge,#v-timer.leaving #autoBar,#v-timer.leaving #tmHint,#v-timer.leaving .tback{opacity:0;transition:opacity .3s;pointer-events:none}
+#app.peek #tabs{display:grid;animation:viewIn .5s var(--ease)}
+#tabs button.hit{animation:hit .5s var(--ease)}
+#timesScroll .item.fresh{animation:fresh 1.6s var(--ease)}
+@keyframes fresh{0%{transform:scale(.9);opacity:0;background:rgba(91,140,255,.45)}25%{transform:scale(1.03);opacity:1}100%{transform:none}}
+
 #v-timer[data-s=done] #tmTime.rec{background:linear-gradient(180deg,#fff2b0,#ffb020);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 30px rgba(255,176,32,.65))}
 #flyTarget{position:absolute;right:18px;top:calc(var(--sat) + 14px);width:50px;height:50px;border-radius:16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:grid;place-items:center;z-index:44;opacity:0;transform:scale(.4);pointer-events:none;color:var(--accent)}
 #flyTarget svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -298,6 +309,7 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 <div id="tmHint">Tieni premuto lo schermo</div>
 <div id="tmBadge"></div>
 <div id="tmAvgs"></div>
+<div id="autoBar"><i></i></div>
 <div id="tmResult" style="padding:0 20px">
 <div class="two">
 <button class="btn act" id="btnP2">+2</button>
@@ -693,6 +705,7 @@ function leaveScramble(){clearTimers();SC.busy=false;scStop()}
 /* ================= NAV ================= */
 const S={tab:'timer',view:'home'};
 function go(tab,view){
+if(typeof cancelAuto==='function'&&autoT&&!(tab==='timer'&&view==='timer'))cancelAuto();
 S.tab=tab;if(view)S.view=view;
 $$('.scr').forEach(e=>e.classList.toggle('on',e.id==='scr-'+tab));
 $$('#scr-timer .view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
@@ -755,7 +768,7 @@ const T={st:'idle',t0:0,raf:0,hold:0,lock:0,cur:null,from:false};
 const hint=t=>{$('#tmHint').textContent=t};
 function setState(s){T.st=s;vt.dataset.s=s}
 function enterTimer(fromScramble){
-leaveScramble();clearTimeout(T.hold);cancelAnimationFrame(T.raf);
+cancelAuto();leaveScramble();clearTimeout(T.hold);cancelAnimationFrame(T.raf);
 T.from=!!fromScramble;T.cur=null;
 setState('idle');
 $('#tmTime').textContent='0.00';hint('Tieni premuto lo schermo');
@@ -810,7 +823,7 @@ hint('');
 showResult(prevBest);
 const isRec=prevBest!==null&&isFinite(eff(T.cur))&&eff(T.cur)<prevBest;
 $('#tmTime').classList.toggle('rec',isRec);
-flyToTimes(isRec);
+startAuto();
 if(isRec)setTimeout(()=>{if(T.st==='done')confetti()},700);
 }
 function showResult(prevBest){
@@ -829,17 +842,33 @@ $('#tmAvgs').innerHTML=`<span>Ao5 <b>${fmtAvg(avgOf(5))}</b></span><span>Ao12 <b
 }
 $('#btnP2').addEventListener('click',()=>{
 if(!T.cur)return;T.cur.pen=T.cur.pen===2?0:2;saveSolves();haptic('low');
-$('#tmBadge').classList.remove('on');showResult();
+$('#tmBadge').classList.remove('on');showResult();startAuto();
 });
 $('#btnDnf').addEventListener('click',()=>{
 if(!T.cur)return;T.cur.pen=T.cur.pen==='DNF'?0:'DNF';saveSolves();haptic('low');
-$('#tmBadge').classList.remove('on');showResult();
+$('#tmBadge').classList.remove('on');showResult();startAuto();
 });
 $('#tmResult').addEventListener('click',e=>{if(performance.now()<T.lock){e.stopPropagation();e.preventDefault()}},true);
 function confirmTap(btn,fn){
 if(btn.dataset.arm){clearTimeout(+btn.dataset.arm);btn.textContent=btn.dataset.txt;delete btn.dataset.arm;fn();return}
 btn.dataset.txt=btn.textContent;btn.textContent='Sicuro?';haptic('low');
 btn.dataset.arm=setTimeout(()=>{btn.textContent=btn.dataset.txt;delete btn.dataset.arm},2400);
+}
+let autoT=0;
+function cancelAuto(){clearTimeout(autoT);autoT=0;const b=$('#autoBar');b.classList.remove('run');$('#v-timer').classList.remove('leaving');$('#tmTime').style.opacity='';app.classList.remove('peek')}
+function startAuto(){
+clearTimeout(autoT);const b=$('#autoBar');b.classList.remove('run');void b.offsetWidth;b.classList.add('run');
+hint('Va nei Tempi tra poco…');
+autoT=setTimeout(()=>{
+autoT=0;if(T.st!=='done'||!T.cur)return;
+const id=T.cur.id,gold=$('#tmTime').classList.contains('rec');
+$('#v-timer').classList.add('leaving');
+flyToTimes(gold,()=>{
+if(S.tab!=='timer'||S.view!=='timer')return;
+const keep=id;cancelAuto();T.cur=null;go('times');
+const it=$('#timesScroll .item[data-id="'+keep+'"]');if(it)it.classList.add('fresh');
+});
+},5000);
 }
 $('#btnDel').addEventListener('click',e=>confirmTap(e.currentTarget,()=>{
 if(!T.cur)return;
@@ -851,20 +880,24 @@ $('#btnTimerOnly').addEventListener('click',()=>enterTimer(false));
 /* ================= EFFETTI ================= */
 function dbl(a,b){haptic(a);setTimeout(()=>haptic(b||a),110)}
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function flyToTimes(gold){
-if(REDUCED)return;
+function flyToTimes(gold,done){
+let fin=false;const end=()=>{if(!fin){fin=true;done&&done()}};
+if(REDUCED){end();return}
 try{
 const a=app.getBoundingClientRect(),src=$('#tmTime').getBoundingClientRect();
-let tg=$('#flyTarget');
-if(!tg){tg=document.createElement('div');tg.id='flyTarget';tg.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>';app.appendChild(tg)}
-tg.className='';void tg.offsetWidth;tg.classList.add('on');if(gold)tg.classList.add('gold');
-const t=tg.getBoundingClientRect();
-const sx=src.left+src.width/2-a.left,sy=src.top+src.height/2-a.top,tx=t.left+t.width/2-a.left,ty=t.top+t.height/2-a.top;
+app.classList.add('peek');
+const tb=$('#tabs button[data-t="times"]');
+setTimeout(()=>{
+const t=tb.getBoundingClientRect();
+const sx=src.left+src.width/2-a.left,sy=src.top+src.height/2-a.top,tx=t.left+t.width/2-a.left,ty=t.top+t.height*0.35-a.top;
 const chip=document.createElement('div');chip.className='flychip'+(gold?' gold':'');chip.textContent=$('#tmTime').textContent;app.appendChild(chip);
+$('#tmTime').style.opacity='0';
 const tr=(x,y,s)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`;
-const an=chip.animate([{transform:tr(sx,sy,1),opacity:1,offset:0},{transform:tr(sx,sy-26,1.08),opacity:1,offset:.22},{transform:tr(tx,ty,.14),opacity:.9,offset:1}],{duration:760,easing:'cubic-bezier(.55,0,.25,1)',fill:'forwards',delay:120});
-an.onfinish=()=>{chip.remove();tg.classList.add('hit');dbl(gold?'mid':'low',gold?'mid':'low');setTimeout(()=>tg.classList.remove('on','gold','hit'),1100)};
-}catch(e){}
+const an=chip.animate([{transform:tr(sx,sy,1),opacity:1,offset:0},{transform:tr(sx,sy-30,1.1),opacity:1,offset:.2},{transform:tr(tx,ty,.12),opacity:.85,offset:1}],{duration:820,easing:'cubic-bezier(.55,0,.25,1)',fill:'forwards'});
+an.onfinish=()=>{chip.remove();tb.classList.add('hit');dbl(gold?'mid':'low',gold?'mid':'low');setTimeout(()=>tb.classList.remove('hit'),600);setTimeout(end,380)};
+setTimeout(end,2500);
+},420);
+}catch(e){end()}
 }
 function confetti(){
 if(REDUCED)return;
@@ -1042,7 +1075,7 @@ go('timer','home');
 if(!settings.done)startOnboarding();
 splash();
 syncGL();
-window.__tc={SC,solves:()=>solves,go,settings:()=>settings};
+window.__tc={SC,solves:()=>solves,go,settings:()=>settings,S};
 })();
 </script>
 </body>
