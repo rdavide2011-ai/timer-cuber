@@ -217,7 +217,8 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 #autoBar.run i{animation:autoBar 5s linear forwards}
 @keyframes autoBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #v-timer.leaving #tmResult,#v-timer.leaving #tmAvgs,#v-timer.leaving #tmBadge,#v-timer.leaving #autoBar,#v-timer.leaving #tmHint,#v-timer.leaving .tback{opacity:0;transition:opacity .3s;pointer-events:none}
-#app.peek #tabs{display:grid;animation:viewIn .5s var(--ease)}
+#app.peek #tabs{display:grid;animation:tabsIn .45s ease-out both}
+@keyframes tabsIn{from{opacity:0}to{opacity:1}}
 #tabs button.hit{animation:hit .5s var(--ease)}
 #timesScroll .item.fresh{animation:fresh 1.6s var(--ease)}
 @keyframes fresh{0%{transform:scale(.9);opacity:0;background:rgba(91,140,255,.45)}25%{transform:scale(1.03);opacity:1}100%{transform:none}}
@@ -229,8 +230,9 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 #flyTarget.gold{color:var(--accent2);box-shadow:0 0 28px -4px rgba(255,176,32,.7)}
 #flyTarget.hit{animation:hit .5s var(--ease)}
 @keyframes hit{0%{transform:scale(1)}35%{transform:scale(1.35)}70%{transform:scale(.92)}100%{transform:scale(1)}}
-.flychip{position:absolute;left:0;top:0;z-index:45;pointer-events:none;font-size:56px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;text-shadow:0 0 24px rgba(91,140,255,.8);will-change:transform,opacity}
-.flychip.gold{color:#ffd060;text-shadow:0 0 26px rgba(255,176,32,.9)}
+.flyw{position:absolute;left:0;top:0;z-index:45;pointer-events:none;will-change:transform}
+.flychip{position:absolute;left:0;top:0;font-weight:800;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;color:#dfe8ff;will-change:transform,opacity}
+.flychip.gold{color:#ffd060}
 #fx{position:absolute;inset:0;z-index:46;pointer-events:none;width:100%;height:100%}
 #splash{position:absolute;inset:0;z-index:60;background:#06070b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .55s}
 #splash.out{opacity:0;pointer-events:none}
@@ -881,22 +883,28 @@ $('#btnTimerOnly').addEventListener('click',()=>enterTimer(false));
 function dbl(a,b){haptic(a);setTimeout(()=>haptic(b||a),110)}
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function flyToTimes(gold,done){
-let fin=false;const end=()=>{if(!fin){fin=true;done&&done()}};
+let fin=false;const end=()=>{if(!fin){fin=true;try{startLoop()}catch(e){}done&&done()}};
 if(REDUCED){end();return}
 try{
-const a=app.getBoundingClientRect(),src=$('#tmTime').getBoundingClientRect();
+stopLoop();
+const a=app.getBoundingClientRect(),tm=$('#tmTime'),src=tm.getBoundingClientRect();
+const fs=parseFloat(getComputedStyle(tm).fontSize)||100;
 app.classList.add('peek');
 const tb=$('#tabs button[data-t="times"]');
-setTimeout(()=>{
 const t=tb.getBoundingClientRect();
-const sx=src.left+src.width/2-a.left,sy=src.top+src.height/2-a.top,tx=t.left+t.width/2-a.left,ty=t.top+t.height*0.35-a.top;
-const chip=document.createElement('div');chip.className='flychip'+(gold?' gold':'');chip.textContent=$('#tmTime').textContent;app.appendChild(chip);
-$('#tmTime').style.opacity='0';
-const tr=(x,y,s)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`;
-const an=chip.animate([{transform:tr(sx,sy,1),opacity:1,offset:0},{transform:tr(sx,sy-30,1.1),opacity:1,offset:.2},{transform:tr(tx,ty,.12),opacity:.85,offset:1}],{duration:820,easing:'cubic-bezier(.55,0,.25,1)',fill:'forwards'});
-an.onfinish=()=>{chip.remove();tb.classList.add('hit');dbl(gold?'mid':'low',gold?'mid':'low');setTimeout(()=>tb.classList.remove('hit'),600);setTimeout(end,380)};
-setTimeout(end,2500);
-},420);
+const sx=src.left+src.width/2-a.left,sy=src.top+src.height/2-a.top,tx=t.left+t.width/2-a.left,ty=t.top+t.height*0.4-a.top;
+const w=document.createElement('div');w.className='flyw';w.style.transform=`translate3d(${sx}px,0,0)`;
+const c=document.createElement('div');c.className='flychip'+(gold?' gold':'');c.textContent=tm.textContent;c.style.fontSize=fs+'px';c.style.transform=`translate3d(-50%,${sy}px,0) translateY(-50%)`;
+w.appendChild(c);app.appendChild(w);
+tm.style.opacity='0';
+const D=950,k=.14;
+w.animate([{transform:`translate3d(${sx}px,0,0)`},{transform:`translate3d(${tx}px,0,0)`}],{duration:D,easing:'cubic-bezier(.45,0,.2,1)',fill:'forwards'});
+c.animate([
+{transform:`translate3d(-50%,${sy}px,0) translateY(-50%) scale(1)`,opacity:1,easing:'cubic-bezier(.3,0,.4,1)'},
+{transform:`translate3d(-50%,${sy-34}px,0) translateY(-50%) scale(1.06)`,opacity:1,offset:.18,easing:'cubic-bezier(.5,0,.15,1)'},
+{transform:`translate3d(-50%,${ty}px,0) translateY(-50%) scale(${k})`,opacity:.9}
+],{duration:D,fill:'forwards'}).onfinish=()=>{w.remove();tb.classList.add('hit');dbl(gold?'mid':'low',gold?'mid':'low');setTimeout(()=>tb.classList.remove('hit'),600);setTimeout(end,260)};
+setTimeout(end,3000);
 }catch(e){end()}
 }
 function confetti(){
