@@ -31,6 +31,8 @@ const getJSON=u=>new Promise((ok,ko)=>http.get(u,r=>{let b='';r.on('data',d=>b+=
   const tap=(x,y)=>sh(`adb shell input tap ${Math.round(x)} ${Math.round(y)}`);
   const hold=(x,y,ms)=>sh(`adb shell input swipe ${Math.round(x)} ${Math.round(y)} ${Math.round(x)} ${Math.round(y)} ${ms}`);
 
+  // messaggio di sistema "Visualizzazione a schermo intero" (compare una sola volta): tocco su Got it
+  tap(SW*0.795,SH*0.273);await sleep(800);shot('00b-dopo-gotit');
   rec('app pronta (__tc)',await waitFor('!!window.__tc',20000));
   rec('bridge vibrazione nativa',await ev('!!window.AndroidVib&&typeof AndroidVib.vibrate==="function"'));
   rec('insets nativi',true,await ev('window.AndroidVib?AndroidVib.insets():"no"'));
@@ -58,8 +60,9 @@ const getJSON=u=>new Promise((ok,ko)=>http.get(u,r=>{let b='';r.on('data',d=>b+=
   await ev(`document.querySelector('#btnDone').click()`);await sleep(700);
   rec('schermata timer',await ev('document.querySelector("#v-timer").dataset.s==="idle"'));
   shot('06-timer-pronto');
-  hold(SW/2,SH*0.62,700);await sleep(500);
-  rec('timer partito dopo pressione prolungata',await waitFor('document.querySelector("#v-timer").dataset.s==="running"',3000),await ev('document.querySelector("#v-timer").dataset.s'));
+  await ev(`window.__pe=[];['pointerdown','pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>__pe.push(t+'@'+Math.round(performance.now())),true))`);
+  hold(SW/2,SH*0.62,1300);await sleep(300);
+  rec('timer partito dopo pressione prolungata',await waitFor('document.querySelector("#v-timer").dataset.s==="running"',3000),(await ev('document.querySelector("#v-timer").dataset.s'))+' '+JSON.stringify(await ev('window.__pe')));
   await sleep(1600);shot('07-timer-in-corso');
   tap(SW/2,SH*0.62);await sleep(600);
   rec('timer fermato con un tocco',await waitFor('document.querySelector("#v-timer").dataset.s==="done"',3000),await ev('document.querySelector("#tmTime").textContent'));
