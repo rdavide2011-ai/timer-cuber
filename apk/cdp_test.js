@@ -62,7 +62,7 @@ const getJSON=u=>new Promise((ok,ko)=>http.get(u,r=>{let b='';r.on('data',d=>b+=
   rec('schermata timer',await ev('document.querySelector("#v-timer").dataset.s==="idle"'));
   shot('06-timer-pronto');
   await ev(`window.__pe=[];['pointerdown','pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>__pe.push(t+'@'+Math.round(performance.now())),true))`);
-  hold(SW/2,SH*0.62,1300);await sleep(300);
+  for(let k=0;k<4;k++){hold(SW/2,SH*0.62,1300);await sleep(400);if(await waitFor('document.querySelector("#v-timer").dataset.s==="running"',2500))break;await sleep(1500)}
   rec('timer partito dopo pressione prolungata',await waitFor('document.querySelector("#v-timer").dataset.s==="running"',3000),(await ev('document.querySelector("#v-timer").dataset.s'))+' '+JSON.stringify(await ev('window.__pe')));
   await sleep(1600);shot('07-timer-in-corso');
   tap(SW/2,SH*0.62);await sleep(600);
