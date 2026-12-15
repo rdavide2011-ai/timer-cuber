@@ -220,8 +220,8 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 #app.peek #tabs{display:grid;animation:tabsIn .45s ease-out both}
 @keyframes tabsIn{from{opacity:0}to{opacity:1}}
 #tabs button.hit{animation:hit .5s var(--ease)}
-#timesScroll .item.fresh{animation:fresh 1.6s var(--ease)}
-@keyframes fresh{0%{transform:scale(.9);opacity:0;background:rgba(91,140,255,.45)}25%{transform:scale(1.03);opacity:1}100%{transform:none}}
+#timesScroll .item.fresh{animation:fresh .9s cubic-bezier(.2,.9,.25,1) both!important;animation-delay:.12s!important}
+@keyframes fresh{0%{transform:translateY(-26px) scale(.72);opacity:0;box-shadow:0 0 0 0 rgba(91,140,255,.8)}40%{transform:translateY(3px) scale(1.04);opacity:1;box-shadow:0 0 0 6px rgba(91,140,255,.35)}65%{transform:translateY(-1px) scale(.99)}100%{transform:none;box-shadow:0 0 0 0 rgba(91,140,255,0)}}
 
 #v-timer[data-s=done] #tmTime.rec{background:linear-gradient(180deg,#fff2b0,#ffb020);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 30px rgba(255,176,32,.65))}
 #flyTarget{position:absolute;right:18px;top:calc(var(--sat) + 14px);width:50px;height:50px;border-radius:16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:grid;place-items:center;z-index:44;opacity:0;transform:scale(.4);pointer-events:none;color:var(--accent)}
@@ -233,6 +233,11 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 .flyw{position:absolute;left:0;top:0;z-index:45;pointer-events:none;will-change:transform}
 .flychip{position:absolute;left:0;top:0;font-weight:800;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;color:#dfe8ff;will-change:transform,opacity}
 .flychip.gold{color:#ffd060}
+.flychip.ghost{filter:blur(2px)}
+.rip{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid var(--accent);box-shadow:0 0 22px rgba(91,140,255,.7);z-index:44;pointer-events:none}
+.rip.gold{border-color:#ffb020;box-shadow:0 0 22px rgba(255,176,32,.8)}
+#tabs button.aim{animation:aim .5s ease-out forwards}
+@keyframes aim{to{color:var(--accent);filter:drop-shadow(0 0 10px rgba(91,140,255,.9))}}
 #fx{position:absolute;inset:0;z-index:46;pointer-events:none;width:100%;height:100%}
 #splash{position:absolute;inset:0;z-index:60;background:#06070b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .55s}
 #splash.out{opacity:0;pointer-events:none}
@@ -883,7 +888,7 @@ $('#btnTimerOnly').addEventListener('click',()=>enterTimer(false));
 function dbl(a,b){haptic(a);setTimeout(()=>haptic(b||a),110)}
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function flyToTimes(gold,done){
-let fin=false;const end=()=>{if(!fin){fin=true;try{startLoop()}catch(e){}done&&done()}};
+let fin=false;const junk=[];const end=()=>{if(!fin){fin=true;junk.forEach(e=>e.remove());try{startLoop()}catch(e){}done&&done()}};
 if(REDUCED){end();return}
 try{
 stopLoop();
@@ -893,18 +898,32 @@ app.classList.add('peek');
 const tb=$('#tabs button[data-t="times"]');
 const t=tb.getBoundingClientRect();
 const sx=src.left+src.width/2-a.left,sy=src.top+src.height/2-a.top,tx=t.left+t.width/2-a.left,ty=t.top+t.height*0.4-a.top;
+const D=1050,k=.13,txt=tm.textContent;
+const mk=(delay,op,main)=>{
 const w=document.createElement('div');w.className='flyw';w.style.transform=`translate3d(${sx}px,0,0)`;
-const c=document.createElement('div');c.className='flychip'+(gold?' gold':'');c.textContent=tm.textContent;c.style.fontSize=fs+'px';c.style.transform=`translate3d(-50%,${sy}px,0) translateY(-50%)`;
-w.appendChild(c);app.appendChild(w);
+const c=document.createElement('div');c.className='flychip'+(gold?' gold':'')+(main?'':' ghost');c.textContent=txt;c.style.fontSize=fs+'px';c.style.transform=`translate3d(-50%,${sy}px,0) translateY(-50%)`;
+w.appendChild(c);app.appendChild(w);junk.push(w);
+w.animate([{transform:`translate3d(${sx}px,0,0)`},{transform:`translate3d(${tx}px,0,0)`}],{duration:D,delay,easing:'cubic-bezier(.5,0,.2,1)',fill:'both'});
+return c.animate([
+{transform:`translate3d(-50%,${sy}px,0) translateY(-50%) scale(1)`,opacity:op,offset:0,easing:'cubic-bezier(.25,.8,.35,1)'},
+{transform:`translate3d(-50%,${sy-46}px,0) translateY(-50%) scale(1.1)`,opacity:op,offset:.2,easing:'cubic-bezier(.55,0,.2,1)'},
+{transform:`translate3d(-50%,${ty-6}px,0) translateY(-50%) scale(${k*1.25})`,opacity:op,offset:.9,easing:'ease-out'},
+{transform:`translate3d(-50%,${ty}px,0) translateY(-50%) scale(${k*.6})`,opacity:0,offset:1}
+],{duration:D,delay,fill:'both'});
+};
+[[150,.18],[100,.28],[50,.4]].forEach(g=>mk(g[0],g[1],false));
 tm.style.opacity='0';
-const D=950,k=.14;
-w.animate([{transform:`translate3d(${sx}px,0,0)`},{transform:`translate3d(${tx}px,0,0)`}],{duration:D,easing:'cubic-bezier(.45,0,.2,1)',fill:'forwards'});
-c.animate([
-{transform:`translate3d(-50%,${sy}px,0) translateY(-50%) scale(1)`,opacity:1,easing:'cubic-bezier(.3,0,.4,1)'},
-{transform:`translate3d(-50%,${sy-34}px,0) translateY(-50%) scale(1.06)`,opacity:1,offset:.18,easing:'cubic-bezier(.5,0,.15,1)'},
-{transform:`translate3d(-50%,${ty}px,0) translateY(-50%) scale(${k})`,opacity:.9}
-],{duration:D,fill:'forwards'}).onfinish=()=>{w.remove();tb.classList.add('hit');dbl(gold?'mid':'low',gold?'mid':'low');setTimeout(()=>tb.classList.remove('hit'),600);setTimeout(end,260)};
-setTimeout(end,3000);
+tb.classList.add('aim');
+const main=mk(0,1,true);
+main.onfinish=()=>{
+tb.classList.remove('aim');tb.classList.add('hit');
+dbl(gold?'mid':'low',gold?'mid':'low');
+const r=document.createElement('div');r.className='rip'+(gold?' gold':'');r.style.left=tx+'px';r.style.top=ty+'px';app.appendChild(r);junk.push(r);
+r.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:.9},{transform:'translate(-50%,-50%) scale(2.4)',opacity:0}],{duration:650,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'});
+setTimeout(()=>tb.classList.remove('hit'),600);
+setTimeout(end,330);
+};
+setTimeout(end,3200);
 }catch(e){end()}
 }
 function confetti(){
