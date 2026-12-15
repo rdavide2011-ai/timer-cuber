@@ -403,7 +403,8 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 </div>
 </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
 <script>
 (()=>{
@@ -423,6 +424,9 @@ function applyTheme(){
 document.documentElement.dataset.theme=settings.theme;
 $('#metaTheme').content=settings.theme==='dark'?'#06070b':'#eef0f6';
 }
+/* ---- APK Android: zona sicura (notch) ---- */
+function apkInsets(){if(!window.AndroidVib)return;try{const t=+AndroidVib.insets().split(',')[0]||0;document.documentElement.style.setProperty('--sat',t+'px')}catch(e){}}
+apkInsets();setTimeout(apkInsets,400);setTimeout(apkInsets,1500);
 /* ================= HAPTIC + SOUND ================= */
 let hapLabel=null;
 function initHaptic(){
@@ -436,7 +440,8 @@ hapLabel.appendChild(i);document.head.appendChild(hapLabel);
 function haptic(level){
 level=level||settings.haptic;
 if(level==='off')return;
-if(navigator.vibrate){navigator.vibrate({low:8,mid:20,high:40}[level]);return}
+if(window.AndroidVib){try{AndroidVib.vibrate({low:22,mid:38,high:65}[level])}catch(e){}return}
+if(navigator.vibrate){navigator.vibrate(/Android/i.test(navigator.userAgent)?{low:22,mid:38,high:65}[level]:{low:8,mid:20,high:40}[level]);return}
 const n={low:1,mid:2,high:3}[level];
 for(let k=0;k<n;k++)setTimeout(()=>{try{hapLabel&&hapLabel.click()}catch(e){}},k*75);
 }
