@@ -278,6 +278,9 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 <div class="hbar"><img class="logo" src="logo.png" alt="Timer Cuber"><div><div class="nm gtext">Nuova mischiata</div><div class="muted small">Bianco sopra, verde davanti</div></div></div>
 <div class="stage" id="setStage"></div>
 <div class="card panel">
+<div><div class="lbl">Difficoltà · spigoli bianchi già a posto</div>
+<div class="seg" id="segDiff"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">Croce</button></div>
+<div class="muted small" id="diffHint" style="margin:8px 2px 0;min-height:18px"></div></div>
 <div><div class="lbl">Come vuoi vedere le mosse</div>
 <div class="seg" id="segMode"><button data-v="auto" class="on">Automatica</button><button data-v="manual">A mano</button></div></div>
 <div><div class="lbl">Velocità</div>
@@ -646,6 +649,37 @@ window.addEventListener('resize',()=>{syncVV();resize3();if(S.tab==='chart')rend
 function syncVV(){const vv=window.visualViewport;if(!vv)return;if(vv.height<window.innerHeight-120){app.style.bottom='auto';app.style.height=Math.round(vv.height)+'px';app.style.top=Math.round(vv.offsetTop)+'px'}else{app.style.height='';app.style.top='0';app.style.bottom='0'}if(window.scrollY)window.scrollTo(0,0)}
 if(window.visualViewport){visualViewport.addEventListener('resize',syncVV);visualViewport.addEventListener('scroll',syncVV)}
 /* ================= SCRAMBLE ================= */
+/* difficoltà: quanti spigoli della faccia bianca (sopra) restano già a posto, tutto il resto mischiato */
+const DIFF_TXT=['Cubo tutto mischiato','1 spigolo bianco già a posto','2 spigoli bianchi già a posto','3 spigoli bianchi già a posto','Croce bianca già fatta'];
+const WE=(()=>{ // 24 stati di uno spigolo (posizione + lato del suo adesivo bianco) e tabelle delle 18 mosse
+const st=[],key=(p,n)=>p.join()+'|'+n.join();
+for(const p of [[0,1,1],[0,1,-1],[1,1,0],[-1,1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,-1,1],[0,-1,-1],[1,-1,0],[-1,-1,0]]){
+for(let i=0;i<3;i++)if(p[i]){const n=[0,0,0];n[i]=p[i];st.push([p,n])}}
+const idx={};st.forEach((s,i)=>idx[key(s[0],s[1])]=i);
+const AX={x:0,y:1,z:2};
+const rot=(v,a,k)=>{v=v.slice();for(let t=0;t<k;t++){if(a===0)v=[v[0],-v[2],v[1]];else if(a===1)v=[v[2],v[1],-v[0]];else v=[-v[1],v[0],v[2]]}return v};
+const tab={};
+for(const f of 'UDLRFB')for(const m of ['',"'",'2']){
+const F=FACE[f],a=AX[F.a],k=((Math.round(F.d*(m==="'"?-1:m==='2'?2:1))%4)+4)%4,t=new Array(24);
+st.forEach((s,i)=>{if(s[0][a]===F.s)t[i]=idx[key(rot(s[0],a,k),rot(s[1],a,k))];else t[i]=i});
+tab[f+m]=t;
+}
+const home=[idx[key([0,1,1],[0,1,0])],idx[key([0,1,-1],[0,1,0])],idx[key([1,1,0],[0,1,0])],idx[key([-1,1,0],[0,1,0])]];
+return {tab,home};
+})();
+function whiteSolved(moves){
+const s=WE.home.slice();
+for(const mv of moves){const t=WE.tab[mv];for(let i=0;i<4;i++)s[i]=t[s[i]]}
+let c=0;for(let i=0;i<4;i++)if(s[i]===WE.home[i])c++;
+return c;
+}
+function genScrambleD(n,k){
+let sc=genScramble(n);if(!k)return sc;
+for(let t=0;t<4000000;t++){if(whiteSolved(sc)===k)return sc;sc=genScramble(n)}
+return sc;
+}
+let preSc=null,preK=-1;
+function prepScramble(){const k=settings.diff|0;if(k<3||(preSc&&preK===k))return;setTimeout(()=>{if(preSc&&preK===k)return;preSc=genScrambleD(20,k);preK=k},120)}
 function genScramble(n){
 const faces=['U','D','L','R','F','B'],ax={U:'y',D:'y',L:'x',R:'x',F:'z',B:'z'},out=[];
 while(out.length<n){
@@ -706,7 +740,7 @@ wantDir.set(.8,.75,1).normalize();hud();
 }
 function beginScramble(){
 initThree();clearTimers();
-SC.moves=genScramble(20);SC.i=0;SC.busy=false;SC.playing=false;
+{const k=settings.diff|0;SC.moves=(preSc&&preK===k)?preSc:genScrambleD(20,k);preSc=null;preK=-1}SC.i=0;SC.busy=false;SC.playing=false;
 buildCube();renderStrip();setPlayIcon();
 $$('#scSpeed button').forEach(b=>b.classList.toggle('on',b.dataset.v===SC.speed));
 go('timer','scramble');
@@ -753,6 +787,10 @@ $$(sel+' button').forEach(x=>x.classList.toggle('on',x===b));haptic('low');cb(b.
 }));
 }
 segWire('#segMode',v=>SC.mode=v);
+function setDiff(v){settings.diff=v;saveSet();$$('#segDiff button').forEach(x=>x.classList.toggle('on',+x.dataset.v===v));$('#diffHint').textContent=DIFF_TXT[v];prepScramble()}
+$$('#segDiff button').forEach(b=>b.addEventListener('click',()=>{haptic('low');setDiff(+b.dataset.v)}));
+setDiff(Math.max(0,Math.min(4,settings.diff|0)));
+$('#btnNew').addEventListener('click',prepScramble);
 segWire('#segSpeed',v=>SC.speed=v);
 $('#btnStart').addEventListener('click',()=>{
 try{beginScramble()}catch(e){console.error(e);toast('Il cubo 3D non parte su questo dispositivo');go('timer','home')}
@@ -1108,7 +1146,7 @@ go('timer','home');
 if(!settings.done)startOnboarding();
 splash();
 syncGL();
-window.__tc={SC,solves:()=>solves,go,settings:()=>settings,S,gl:()=>{try{return JSON.stringify({lost:renderer.getContext().isContextLost(),raf:raf3,glOn,scale:cubeGroup.scale.x,fr,gW,gH,iw:innerWidth,ih:innerHeight,camR,vis:document.visibilityState,glWrap:$('#glWrap').className})}catch(e){return String(e)}}};
+window.__tc={SC,solves:()=>solves,go,settings:()=>settings,S,t:{genD:genScrambleD,whiteSolved,applyNow,buildCube,cubies:()=>cubies,COL},gl:()=>{try{return JSON.stringify({lost:renderer.getContext().isContextLost(),raf:raf3,glOn,scale:cubeGroup.scale.x,fr,gW,gH,iw:innerWidth,ih:innerHeight,camR,vis:document.visibilityState,glWrap:$('#glWrap').className})}catch(e){return String(e)}}};
 })();
 </script>
 </body>
