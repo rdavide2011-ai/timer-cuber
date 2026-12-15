@@ -23,7 +23,7 @@ python3 "$ROOT/apk/patch_android.py" "$W" "$ROOT" "${GITHUB_RUN_NUMBER:-1}"
 npx cap sync android
 cd android
 chmod +x gradlew
-./gradlew assembleRelease --no-daemon -q
+./gradlew assembleRelease --no-daemon --console=plain --warning-mode none
 UNSIGNED=$(ls app/build/outputs/apk/release/*.apk | head -1)
 BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 OUT="$ROOT/apk/out/timer-cuber$([ "$MODE" = test ] && echo -test).apk"
