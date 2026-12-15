@@ -751,7 +751,7 @@ function leaveScramble(){clearTimers();SC.busy=false;scStop()}
 /* ================= NAV ================= */
 const S={tab:'timer',view:'home'};
 function go(tab,view){
-if(typeof cancelAuto==='function'&&autoT&&!(tab==='timer'&&view==='timer'))cancelAuto();
+if((autoT||flyActive)&&!(tab==='timer'&&view==='timer'))cancelAuto();
 S.tab=tab;if(view)S.view=view;
 $$('.scr').forEach(e=>e.classList.toggle('on',e.id==='scr-'+tab));
 $$('#scr-timer .view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
@@ -905,8 +905,11 @@ if(btn.dataset.arm){clearTimeout(+btn.dataset.arm);btn.textContent=btn.dataset.t
 btn.dataset.txt=btn.textContent;btn.textContent='Sicuro?';haptic('low');
 btn.dataset.arm=setTimeout(()=>{btn.textContent=btn.dataset.txt;delete btn.dataset.arm},2400);
 }
-let autoT=0;
-function cancelAuto(){clearTimeout(autoT);autoT=0;const b=$('#autoBar');b.classList.remove('run');$('#v-timer').classList.remove('leaving');$('#tmTime').style.opacity='';app.classList.remove('peek')}
+function cancelAuto(){clearTimeout(autoT);autoT=0;
+document.querySelectorAll('.flyw,.rip').forEach(e=>e.remove());
+$$('#tabs button').forEach(b=>b.classList.remove('aim','hit'));
+if(flyActive){flyActive=false;try{startLoop()}catch(e){}}
+const b=$('#autoBar');b.classList.remove('run');$('#v-timer').classList.remove('leaving');$('#tmTime').style.opacity='';app.classList.remove('peek')}
 function startAuto(){
 clearTimeout(autoT);const b=$('#autoBar');b.classList.remove('run');void b.offsetWidth;b.classList.add('run');
 hint('Va nei Tempi tra poco…');
@@ -931,8 +934,9 @@ $('#btnTimerOnly').addEventListener('click',()=>enterTimer(false));
 /* ================= EFFETTI ================= */
 function dbl(a,b){haptic(a);setTimeout(()=>haptic(b||a),110)}
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var autoT=0,flyActive=false;
 function flyToTimes(gold,done){
-let fin=false;const junk=[];const end=()=>{if(!fin){fin=true;junk.forEach(e=>e.remove());try{startLoop()}catch(e){}done&&done()}};
+let fin=false;const junk=[];flyActive=true;const end=()=>{if(!fin){fin=true;flyActive=false;junk.forEach(e=>e.remove());try{startLoop()}catch(e){}done&&done()}};
 if(REDUCED){end();return}
 try{
 stopLoop();
@@ -1124,6 +1128,17 @@ $('#obFinish').addEventListener('click',()=>{
 settings.done=true;saveSet();haptic('mid');
 $('#onb').classList.remove('on');app.classList.remove('onb-on');go('timer','home');syncGL();
 });
+/* ---- tasto Indietro (Android) ---- */
+window.__back=()=>{
+const click=s=>{const e=$(s);e&&e.click();return true};
+if(S.tab!=='timer'){go('timer','home');return true}
+if(S.view==='setup')return click('#btnSetupBack');
+if(S.view==='scramble')return click('#btnScBack');
+if(S.view==='timer'){
+if(T.st==='running'||T.st==='holding'||T.st==='ready')return true;
+cancelAuto();go('timer','home');return true}
+return false;
+};
 /* ================= INIT ================= */
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 document.addEventListener('visibilitychange',()=>{

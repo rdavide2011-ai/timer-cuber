@@ -77,6 +77,16 @@ const getJSON=u=>new Promise((ok,ko)=>http.get(u,r=>{let b='';r.on('data',d=>b+=
   await ev(`AndroidVib.vibrate(40)`);await sleep(150);
   const dump=sh('adb shell dumpsys vibrator_manager');fs.writeFileSync(OUT+'/vibrator.txt',dump);
   rec('vibrazioni registrate dal sistema',/previous|vibration/i.test(dump),(dump.match(/previous[^\n]*\n(?:.*\n){0,6}/i)||[''])[0].slice(0,300));
+  rec('selettore difficoltà presente',await ev('!!document.querySelector("#segDiff")&&document.querySelectorAll("#segDiff button").length===5'));
+  const cr=await ev('(()=>{const t=performance.now();const m=__tc.t.genD(20,4);return JSON.stringify([__tc.t.whiteSolved(m),m.length,Math.round(performance.now()-t)])})()');
+  rec('mischiata Croce generata (spigoli, mosse, ms)',JSON.parse(cr)[0]===4&&JSON.parse(cr)[1]===20,cr);
+  await ev(`__tc.go('timer','home')`);await sleep(500);await ev(`document.querySelector('#btnNew').click()`);await sleep(600);
+  sh('adb shell input keyevent KEYCODE_BACK');await sleep(900);
+  rec('tasto Indietro da Nuova mischiata torna alla home',await ev('__tc.S.view==="home"'),await ev('__tc.S.view'));
+  sh('adb shell input keyevent KEYCODE_BACK');await sleep(1200);
+  const res2=sh('adb shell dumpsys activity activities | grep -i "ResumedActivity"');
+  rec('Indietro dalla home manda l\'app in secondo piano',!res2.includes(pkg),res2.slice(0,160));
+  sh(`adb shell monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`);await sleep(2500);
   await ev('location.reload()');await sleep(4000);
   rec('dati salvati dopo riavvio pagina',await waitFor('window.__tc&&__tc.solves().length>=1',15000));
   shot('11-dopo-ricarica');

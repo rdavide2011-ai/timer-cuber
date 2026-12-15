@@ -14,6 +14,7 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -50,6 +51,17 @@ public class MainActivity extends BridgeActivity {
         wv.setBackgroundColor(0xFF06070B);
         wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         wv.addJavascriptInterface(new NativeBridge(), "AndroidVib");
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                getBridge().getWebView().evaluateJavascript(
+                    "(function(){try{return window.__back?window.__back():false}catch(e){return false}})()",
+                    value -> {
+                        if (!"true".equals(value)) moveTaskToBack(true);
+                    });
+            }
+        });
     }
 
     private void hideBars() {
