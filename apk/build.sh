@@ -26,7 +26,7 @@ chmod +x gradlew
 ./gradlew assembleRelease --no-daemon --console=plain --warning-mode none
 UNSIGNED=$(ls app/build/outputs/apk/release/*.apk | head -1)
 BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-OUT="$ROOT/apk/out/timer-cuber$([ "$MODE" = test ] && echo -test).apk"
+OUT="$ROOT/apk/out/timer-cuber$([ "$MODE" = test ] && echo -test || true).apk"
 "$BT/zipalign" -p -f 4 "$UNSIGNED" "$W/aligned.apk"
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:timercuber2026 --key-pass pass:timercuber2026 --ks-key-alias timercuber --out "$OUT" "$W/aligned.apk"
 "$BT/apksigner" verify --print-certs "$OUT" | head -3
