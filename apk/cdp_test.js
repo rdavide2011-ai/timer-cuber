@@ -9,8 +9,9 @@ const shot=n=>{try{execSync(`adb exec-out screencap -p > ${OUT}/${n}.png`,{shell
 const getJSON=u=>new Promise((ok,ko)=>http.get(u,r=>{let b='';r.on('data',d=>b+=d);r.on('end',()=>{try{ok(JSON.parse(b))}catch(e){ko(e)}})}).on('error',ko));
 (async()=>{
   const pkg='com.timercuber.app';
-  let pid='';for(let i=0;i<30&&!pid;i++){pid=sh(`adb shell pidof ${pkg}`).trim();if(!pid)await sleep(1000)}
-  rec('app avviata',!!pid,pid);
+  let pid='';for(let i=0;i<60&&!/^\d+/.test(pid);i++){pid=sh(`adb shell pidof ${pkg}`).trim();if(!/^\d+/.test(pid)){pid='';if(i%10===5)sh(`adb shell am start -n ${pkg}/.MainActivity`);await sleep(1000)}}
+  pid=pid.split(/\s+/)[0];
+  rec('app avviata',/^\d+$/.test(pid),pid);
   await sleep(6000);shot('00-avvio');
   sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
   let pages=[];for(let i=0;i<20&&!pages.length;i++){try{pages=(await getJSON('http://127.0.0.1:9222/json')).filter(p=>p.type==='page')}catch(e){}if(!pages.length)await sleep(1000)}
