@@ -166,6 +166,7 @@ h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
 .item .d{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
 .tag{font-size:11px;font-weight:800;border-radius:7px;padding:2px 6px;background:var(--accent2);color:#1b1200;margin-left:6px}
 .tag.dnf{background:var(--bad);color:#fff}
+.sesbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surf2);border:1px solid var(--line);border-radius:17px;padding:12px 14px;margin-top:6px}.sesbar.on{border-color:var(--accent)}
 .empty{text-align:center;color:var(--muted);padding:50px 20px;line-height:1.5}
 /* ---- chart ---- */
 #chartBox{margin-top:14px;padding:12px 8px 8px}
@@ -422,7 +423,21 @@ if(!Array.isArray(solves))solves=[];
 solves=solves.filter(s=>s&&typeof s.ms==='number'&&isFinite(s.ms));
 if(!settings||typeof settings!=='object')settings={name:'',theme:'dark',haptic:'low',sound:false,done:false};
 const saveSet=()=>LS.set('tc_settings',settings);
-const saveSolves=()=>LS.set('tc_solves',solves);
+let sessions=LS.get('tc_sessions',[]);
+if(!Array.isArray(sessions))sessions=[];
+sessions=sessions.filter(x=>x&&Array.isArray(x.solves));
+let sess=LS.get('tc_sess',null);
+if(!sess||typeof sess!=='object'||!sess.start)sess=null;
+if(!sess&&solves.length)sess={id:Date.now(),start:solves[0].ts||Date.now()};
+const saveSess=()=>{LS.set('tc_sess',sess);LS.set('tc_sessions',sessions)};
+const saveSolves=()=>{LS.set('tc_solves',solves);if(sess)saveSess()};
+const sessNum=()=>sessions.length+1;
+function startSession(){if(sess)return;sess={id:Date.now(),start:Date.now()};saveSess()}
+function closeSession(){
+if(!sess)return;
+if(solves.length){sessions.push({id:sess.id,name:'Sessione '+(sessions.length+1),start:sess.start,end:Date.now(),solves:solves.slice()})}
+solves=[];sess=null;LS.set('tc_solves',solves);saveSess();
+}
 function applyTheme(){
 document.documentElement.dataset.theme=settings.theme;
 $('#metaTheme').content=settings.theme==='dark'?'#06070b':'#eef0f6';
@@ -881,7 +896,7 @@ cancelAnimationFrame(T.raf);
 const ms=Math.max(0,Math.floor(now-T.t0));
 const prevBest=bestOf();
 T.cur={id:Date.now(),ms,pen:0,ts:Date.now(),sc:SC.moves.join(' ')};
-solves.push(T.cur);saveSolves();
+startSession();solves.push(T.cur);saveSolves();
 T.lock=now+450;setState('done');
 haptic('mid');beep(520,.14);
 hint('');
@@ -1027,18 +1042,51 @@ setTimeout(()=>sp.remove(),T+1700);
 }
 /* ================= TEMPI ================= */
 const dateStr=ts=>{const d=new Date(ts);return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+const durStr=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+const sessInfo=l=>{const b=bestOf(l),v=l.map(eff).filter(isFinite),m=v.length?v.reduce((x,y)=>x+y,0)/v.length:null;return {b,m}};
 function renderTimes(){
 const sc=$('#timesScroll');
-if(!solves.length){sc.innerHTML='<div class="empty">Ancora nessun tempo.<br>Fai una risolta e comparirà qui.</div>';return}
+let top;
+if(sess){
+top=`<div class="sesbar on"><div><div class="lbl" style="margin:0 0 3px">Sessione ${sessNum()} · in corso</div><div class="muted small">Iniziata ${dateStr(sess.start)} · ${solves.length} tempi · ${durStr(Date.now()-sess.start)}</div></div><button class="btn act sm danger" id="sesClose">Chiudi</button></div>`;
+}else{
+top=`<div class="sesbar"><div><div class="lbl" style="margin:0 0 3px">Nessuna sessione attiva</div><div class="muted small">Parte da sola alla prima risolta, oppure inizia tu.</div></div><button class="btn act sm on" id="sesStart">Inizia</button></div>`;
+}
+let body='';
+if(!solves.length){body='<div class="empty" style="padding:30px 20px">Ancora nessun tempo in questa sessione.<br>Fai una risolta e comparirà qui.</div>'}
+else{
 const b=bestOf(),m=meanAll();
 const rows=solves.map((s,k)=>({s,k})).reverse().map(({s,k},j)=>`<button class="item" data-id="${s.id}" style="animation-delay:${Math.min(j,14)*28}ms"><span class="n">${k+1}</span><span class="t">${s.pen==='DNF'?'DNF':fmt(eff(s))}</span>${s.pen===2?'<span class="tag">+2</span>':''}${s.pen==='DNF'?'<span class="tag dnf">DNF</span>':''}<span class="d">${dateStr(s.ts)}</span></button>`).join('');
-sc.innerHTML=`<div class="sumgrid">
+body=`<div class="sumgrid">
 <div class="stat"><span>Miglior tempo</span><b>${b===null?'—':fmt(b)}</b></div>
-<div class="stat"><span>Media totale</span><b>${m===null?'—':fmt(Math.round(m/10)*10)}</b></div>
+<div class="stat"><span>Media sessione</span><b>${m===null?'—':fmt(Math.round(m/10)*10)}</b></div>
 <div class="stat"><span>Ao5</span><b>${fmtAvg(avgOf(5))}</b></div>
 <div class="stat"><span>Ao12</span><b>${fmtAvg(avgOf(12))}</b></div></div>
-<div class="lbl">Tutti i tempi (${solves.length})</div><div class="list">${rows}</div>`;
-$$('#timesScroll .item').forEach(it=>it.addEventListener('click',()=>openSheet(+it.dataset.id)));
+<div class="lbl">Tempi della sessione (${solves.length})</div><div class="list">${rows}</div>`;
+}
+let old='';
+if(sessions.length){
+old=`<div class="lbl" style="margin-top:26px">Sessioni passate (${sessions.length})</div><div class="list">`+sessions.slice().reverse().map(x=>{const i=sessInfo(x.solves);return `<button class="item sesold" data-sid="${x.id}"><span class="t" style="font-size:16px">${x.name}</span><span class="d" style="text-align:left;margin-left:12px">${x.solves.length} tempi<br>${i.b===null?'—':'best '+fmt(i.b)}</span><span class="d">${dateStr(x.start)}</span></button>`}).join('')+'</div>';
+}
+sc.innerHTML=top+body+old;
+const cl=$('#sesClose');if(cl)cl.addEventListener('click',e=>confirmTap(e.currentTarget,()=>{const n=solves.length;closeSession();haptic('mid');renderTimes();toast(n?'Sessione salvata':'Sessione chiusa')}));
+const st=$('#sesStart');if(st)st.addEventListener('click',()=>{startSession();haptic('low');renderTimes();toast('Sessione iniziata')});
+$$('#timesScroll .item[data-id]').forEach(it=>it.addEventListener('click',()=>openSheet(+it.dataset.id)));
+$$('#timesScroll .sesold').forEach(it=>it.addEventListener('click',()=>openSess(+it.dataset.sid)));
+}
+function openSess(id){
+const x=sessions.find(q=>q.id===id);if(!x)return;
+const i=sessInfo(x.solves),sh=$('#sheet');
+const rows=x.solves.map((s,k)=>`<div class="item" style="animation:none;padding:9px 12px"><span class="n">${k+1}</span><span class="t" style="font-size:17px">${fmtS(s)}</span><span class="d">${dateStr(s.ts)}</span></div>`).reverse().join('');
+sh.innerHTML=`<div class="grab"></div>
+<div class="stime" style="font-size:26px">${x.name}</div>
+<div class="muted small">${dateStr(x.start)} → ${dateStr(x.end)} · ${durStr(x.end-x.start)}</div>
+<div class="sumgrid" style="margin:10px 0"><div class="stat"><span>Tempi</span><b>${x.solves.length}</b></div><div class="stat"><span>Miglior tempo</span><b>${i.b===null?'—':fmt(i.b)}</b></div><div class="stat"><span>Media</span><b>${i.m===null?'—':fmt(Math.round(i.m/10)*10)}</b></div><div class="stat"><span>Ao5 migliore</span><b>${(()=>{let b=null;for(let n=5;n<=x.solves.length;n++){const v=avgOf(5,x.solves.slice(0,n));if(v!==null&&isFinite(v)&&(b===null||v<b))b=v}return b===null?'—':fmt(Math.round(b/10)*10)})()}</b></div></div>
+<div class="list" style="max-height:20vh;overflow:auto">${rows}</div>
+<div class="row" style="gap:8px;margin-top:8px"><button class="btn act sm danger" id="soDel" style="flex:1">Elimina</button><button class="btn ghost" id="soClose" style="flex:1;margin:0">Chiudi</button></div>`;
+$('#soDel').onclick=e=>confirmTap(e.currentTarget,()=>{sessions=sessions.filter(q=>q.id!==id);saveSess();closeSheet();renderTimes();toast('Sessione eliminata')});
+$('#soClose').onclick=closeSheet;
+requestAnimationFrame(()=>{sh.classList.add('on');$('#sheetBg').classList.add('on')});
 }
 /* sheet */
 function closeSheet(){$('#sheet').classList.remove('on');$('#sheetBg').classList.remove('on')}
@@ -1102,7 +1150,7 @@ sc.innerHTML=`
 <div class="setrow"><div class="lbl">Vibrazione (tocca per provare)</div>${seg('stHap',[['off','Spenta'],['low','Leggera'],['mid','Media'],['high','Forte']],settings.haptic)}</div>
 <div class="setrow"><div class="lbl">Suoni</div>${seg('stSnd',[['1','Attivi'],['0','Spenti']],settings.sound?'1':'0')}</div>
 <div class="setrow" style="margin-top:22px;gap:6px"><button class="btn" id="stOnb">Rifai la configurazione guidata</button>
-<button class="btn danger" id="stClear">Elimina tutti i tempi</button></div>
+<button class="btn danger" id="stClear">Elimina tutti i tempi e le sessioni</button></div>
 ${(IS_IOS&&!STANDALONE)?'<div class="muted small" style="text-align:center;line-height:1.5;margin-top:14px">Schermo intero su iPhone: Condividi → Aggiungi alla schermata Home.</div>':''}
 <div class="muted small" style="text-align:center;line-height:1.5;margin-top:8px">I tempi sono salvati solo su questo telefono.<br>Timer Cuber</div>`;
 $('#stName').addEventListener('input',e=>{settings.name=e.target.value.trim();saveSet()});
@@ -1110,7 +1158,7 @@ segWire('#stTheme',v=>{settings.theme=v;saveSet();applyTheme()});
 segWire('#stHap',v=>{settings.haptic=v;saveSet();haptic(v)});
 segWire('#stSnd',v=>{settings.sound=v==='1';saveSet();beep(700,.12)});
 $('#stOnb').addEventListener('click',startOnboarding);
-$('#stClear').addEventListener('click',e=>confirmTap(e.currentTarget,()=>{solves=[];saveSolves();toast('Tempi eliminati')}));
+$('#stClear').addEventListener('click',e=>confirmTap(e.currentTarget,()=>{solves=[];sessions=[];sess=null;LS.set('tc_solves',[]);saveSess();toast('Tempi eliminati')}));
 }
 /* ================= ONBOARDING ================= */
 let obI=0;
