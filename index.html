@@ -676,7 +676,6 @@ return c;
 const MVN=[];for(const f of 'UDLRFB')for(const m of ['',"'",'2'])MVN.push(f+m);
 const MVT=MVN.map(m=>Uint8Array.from(WE.tab[m])),FAX=[1,1,0,0,2,2];
 function genScrambleD(n,k){
-if(!k)return genScramble(n);
 const seq=new Uint8Array(n),h0=WE.home;let last=null;
 for(let t=0;t<6000000;t++){
 let i=0;
