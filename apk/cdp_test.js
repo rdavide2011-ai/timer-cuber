@@ -82,6 +82,10 @@ const getJSON=u=>new Promise((ok,ko)=>http.get(u,r=>{let b='';r.on('data',d=>b+=
   shot('11-dopo-ricarica');
   sh('adb shell input keyevent KEYCODE_HOME');await sleep(1500);sh(`adb shell monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`);await sleep(5000);
   rec('app riprende dopo background',await ev('!!window.__tc'));
+  for(const t of [500,2000,3500]){await sleep(t===500?500:1500);rec('stato 3D dopo ripresa +'+t,true,await ev('__tc.gl()'))}
+  const lost=await ev('JSON.parse(__tc.gl()).lost');rec('contesto WebGL non perso dopo ripresa',lost===false,lost);
+  shot('12b-ripresa-dopo');
+  await ev(`__tc.go('timer','home')`);await sleep(1500);shot('12c-home-dopo');
   shot('12-ripresa');
   ws.close();finish();
   function finish(){

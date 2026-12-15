@@ -1090,7 +1090,7 @@ $('#onb').classList.remove('on');app.classList.remove('onb-on');go('timer','home
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 document.addEventListener('visibilitychange',()=>{
 if(document.hidden){stopLoop();cancelAnimationFrame(T.raf)}
-else{syncGL();if(T.st==='running')T.raf=requestAnimationFrame(tick)}
+else{gW=0;gH=0;frInit=false;syncGL();setTimeout(()=>{gW=0;gH=0;resize3()},350);setTimeout(()=>{gW=0;gH=0;resize3()},1200);if(T.st==='running')T.raf=requestAnimationFrame(tick)}
 });
 
 if(!window.AndroidVib&&!STANDALONE&&matchMedia('(pointer:coarse)').matches&&document.documentElement.requestFullscreen){
@@ -1108,7 +1108,7 @@ go('timer','home');
 if(!settings.done)startOnboarding();
 splash();
 syncGL();
-window.__tc={SC,solves:()=>solves,go,settings:()=>settings,S};
+window.__tc={SC,solves:()=>solves,go,settings:()=>settings,S,gl:()=>{try{return JSON.stringify({lost:renderer.getContext().isContextLost(),raf:raf3,glOn,scale:cubeGroup.scale.x,fr,gW,gH,iw:innerWidth,ih:innerHeight,camR,vis:document.visibilityState,glWrap:$('#glWrap').className})}catch(e){return String(e)}}};
 })();
 </script>
 </body>
