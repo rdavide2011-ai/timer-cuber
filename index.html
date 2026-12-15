@@ -801,7 +801,7 @@ if(e.target.closest('button'))return;
 const now=performance.now();
 if(now<T.lock)return;
 if(T.st==='idle'){
-setState('holding');hint('Continua a tenere premuto…');
+setState('holding');T.downAt=now;hint('Continua a tenere premuto…');
 T.hold=setTimeout(()=>{
 if(T.st==='holding'){setState('ready');hint('Rilascia per iniziare');haptic();beep(660,.08)}
 },350);
@@ -812,6 +812,7 @@ stopTimer(now);
 const release=e=>{
 if(e.target.closest&&e.target.closest('button'))return;
 if(T.st==='ready'){startTimer()}
+else if(T.st==='holding'&&performance.now()-(T.downAt||0)>=350){clearTimeout(T.hold);startTimer()}
 else if(T.st==='holding'){clearTimeout(T.hold);setState('idle');hint('Tieni premuto un po’ di più')}
 };
 vt.addEventListener('pointerup',release);
@@ -1092,7 +1093,7 @@ if(document.hidden){stopLoop();cancelAnimationFrame(T.raf)}
 else{syncGL();if(T.st==='running')T.raf=requestAnimationFrame(tick)}
 });
 
-if(!STANDALONE&&matchMedia('(pointer:coarse)').matches&&document.documentElement.requestFullscreen){
+if(!window.AndroidVib&&!STANDALONE&&matchMedia('(pointer:coarse)').matches&&document.documentElement.requestFullscreen){
 document.addEventListener('pointerup',()=>{try{document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}},{once:true});
 }
 syncVV();

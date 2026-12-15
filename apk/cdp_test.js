@@ -79,7 +79,7 @@ const getJSON=u=>new Promise((ok,ko)=>http.get(u,r=>{let b='';r.on('data',d=>b+=
   await ev('location.reload()');await sleep(4000);
   rec('dati salvati dopo riavvio pagina',await waitFor('window.__tc&&__tc.solves().length>=1',15000));
   shot('11-dopo-ricarica');
-  sh('adb shell input keyevent KEYCODE_HOME');await sleep(1500);sh(`adb shell monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`);await sleep(2500);
+  sh('adb shell input keyevent KEYCODE_HOME');await sleep(1500);sh(`adb shell monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`);await sleep(5000);
   rec('app riprende dopo background',await ev('!!window.__tc'));
   shot('12-ripresa');
   ws.close();finish();
