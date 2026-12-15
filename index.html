@@ -465,6 +465,14 @@ if(navigator.vibrate){navigator.vibrate(/Android/i.test(navigator.userAgent)?{lo
 const n={low:1,mid:2,high:3}[level];
 for(let k=0;k<n;k++)setTimeout(()=>{try{hapLabel&&hapLabel.click()}catch(e){}},k*75);
 }
+function buzz(ms,amp){
+if(settings.haptic==='off')return;
+const k={low:.6,mid:.8,high:1}[settings.haptic]||.6;
+amp=Math.max(1,Math.min(255,Math.round(amp*k)));
+if(window.AndroidVib&&AndroidVib.vibrateAmp){try{AndroidVib.vibrateAmp(ms,amp)}catch(e){}return}
+if(navigator.vibrate){try{navigator.vibrate(Math.max(3,Math.round(ms*(0.35+0.65*amp/255)*(/Android/i.test(navigator.userAgent)?1:.5))))}catch(e){}}
+}
+const dragFx={n:0,t:0,y:0,over:false};
 let actx=null;
 function beep(freq,dur,force){
 if(!settings.sound&&!force)return;
@@ -1097,7 +1105,7 @@ sh.addEventListener('pointerdown',e=>{
 if(!sh.classList.contains('on'))return;
 const r=sh.getBoundingClientRect();
 if(!(e.target.closest('.grab')||e.clientY-r.top<70))return;
-d={id:e.pointerId,y:e.clientY,dy:0,t:performance.now()};
+d={id:e.pointerId,y:e.clientY,dy:0,t:performance.now()};dragFx.y=e.clientY;dragFx.t=performance.now();dragFx.over=false;
 try{sh.setPointerCapture(e.pointerId)}catch(_){}
 sh.style.transition='none';
 });
@@ -1106,12 +1114,20 @@ if(!d||e.pointerId!==d.id)return;
 d.dy=Math.max(0,e.clientY-d.y);
 sh.style.transform='translateY('+d.dy+'px)';
 $('#sheetBg').style.opacity=String(Math.max(0,1-d.dy/500));
+const now=performance.now(),step=Math.abs(e.clientY-dragFx.y),dt=now-dragFx.t;
+if(step>=2&&dt>=28){
+const s=Math.min(1,d.dy/260),v=Math.min(1,(step/dt)/1.2);
+buzz(24,35+220*Math.min(1,.65*s+.35*v));dragFx.n++;
+dragFx.y=e.clientY;dragFx.t=now;
+}
+if(d.dy>90&&!dragFx.over){dragFx.over=true;buzz(45,255);dragFx.n++}
+else if(d.dy<=90&&dragFx.over)dragFx.over=false;
 });
 const end=e=>{
 if(!d||e.pointerId!==d.id)return;
 const dy=d.dy,v=dy/Math.max(1,performance.now()-d.t);d=null;
 sh.style.transition='';sh.style.transform='';$('#sheetBg').style.opacity='';
-if(dy>90||(dy>30&&v>.5)){haptic('low');closeSheet()}
+if(dy>90||(dy>30&&v>.5)){buzz(55,255);setTimeout(()=>buzz(30,170),85);closeSheet()}else if(dy>4)buzz(14,90)
 };
 sh.addEventListener('pointerup',end);sh.addEventListener('pointercancel',end);
 })();
@@ -1248,7 +1264,7 @@ go('timer','home');
 if(!settings.done)startOnboarding();
 splash();
 syncGL();
-window.__tc={SC,solves:()=>solves,go,settings:()=>settings,S,t:{genD:genScrambleD,whiteSolved,applyNow,buildCube,cubies:()=>cubies,COL},gl:()=>{try{return JSON.stringify({lost:renderer.getContext().isContextLost(),raf:raf3,glOn,scale:cubeGroup.scale.x,fr,gW,gH,iw:innerWidth,ih:innerHeight,camR,vis:document.visibilityState,glWrap:$('#glWrap').className})}catch(e){return String(e)}}};
+window.__tc={dragN:()=>dragFx.n,SC,solves:()=>solves,go,settings:()=>settings,S,t:{genD:genScrambleD,whiteSolved,applyNow,buildCube,cubies:()=>cubies,COL},gl:()=>{try{return JSON.stringify({lost:renderer.getContext().isContextLost(),raf:raf3,glOn,scale:cubeGroup.scale.x,fr,gW,gH,iw:innerWidth,ih:innerHeight,camR,vis:document.visibilityState,glWrap:$('#glWrap').className})}catch(e){return String(e)}}};
 })();
 </script>
 </body>

@@ -97,6 +97,28 @@ const getJSON=u=>new Promise((ok,ko)=>http.get(u,r=>{let b='';r.on('data',d=>b+=
   shot('12b-ripresa-dopo');
   await ev(`__tc.go('timer','home')`);await sleep(1500);shot('12c-home-dopo');
   shot('12-ripresa');
+  // ---- SESSIONI + trascinamento finestra ----
+  await ev(`__tc.go('times')`);await sleep(900);
+  rec('sessione in corso mostrata',await ev('/in corso/i.test(document.querySelector("#timesScroll").innerText)&&!!document.querySelector("#sesClose")'));
+  rec('bridge vibrazione con intensità',await ev('typeof AndroidVib.vibrateAmp==="function"'));
+  await ev(`document.querySelector('#sesClose').click()`);await sleep(250);await ev(`document.querySelector('#sesClose').click()`);await sleep(700);
+  rec('chiusura sessione la salva nello storico',await ev('document.querySelectorAll("#timesScroll .sesold").length===1&&!!document.querySelector("#sesStart")'),await ev('document.querySelector("#timesScroll").innerText.replace(/\\n+/g," | ").slice(0,200)'));
+  await ev(`document.querySelector('.sesold').click()`);await sleep(900);shot('13-sessione-aperta');
+  rec('finestra sessione aperta',await ev('document.querySelector("#sheet").classList.contains("on")'));
+  const ratio=await ev('window.innerWidth');const sc=SW/ratio;
+  const gr=JSON.parse(await ev('(()=>{const r=document.querySelector("#sheet .grab").getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()'));
+  const cnt=d=>(d.match(/amplitude|OneShot|Waveform|VibrationEffect/gi)||[]).length;
+  const d0=cnt(sh('adb shell dumpsys vibrator_manager'));const n0=await ev('__tc.dragN()');
+  // trascino a metà (resta aperta), poi più giù (si chiude)
+  sh(`adb shell input swipe ${Math.round(gr[0]*sc)} ${Math.round(gr[1]*sc)} ${Math.round(gr[0]*sc)} ${Math.round((gr[1]+45)*sc)} 500`);await sleep(900);
+  rec('trascinamento corto: finestra resta aperta',await ev('document.querySelector("#sheet").classList.contains("on")'));
+  sh(`adb shell input swipe ${Math.round(gr[0]*sc)} ${Math.round(gr[1]*sc)} ${Math.round(gr[0]*sc)} ${Math.round((gr[1]+330)*sc)} 900`);await sleep(1200);shot('14-dopo-trascinamento');
+  rec('trascinando in basso la finestra si chiude',await ev('!document.querySelector("#sheet").classList.contains("on")'));
+  const n1=await ev('__tc.dragN()');const dd=sh('adb shell dumpsys vibrator_manager');fs.writeFileSync(OUT+'/vibrator2.txt',dd);
+  rec('vibrazione durante il trascinamento (impulsi app)',n1-n0>=3,'impulsi '+(n1-n0));
+  rec('vibrazioni del trascinamento registrate dal sistema',cnt(dd)>d0||/previous/i.test(dd),'prima '+d0+' dopo '+cnt(dd));
+  await ev(`document.querySelector('#sesStart').click()`);await sleep(500);
+  rec('nuova sessione avviata',await ev('/in corso/i.test(document.querySelector("#timesScroll").innerText)'));
   ws.close();finish();
   function finish(){
     fs.writeFileSync(OUT+'/risultati.json',JSON.stringify({res,errs},null,1));

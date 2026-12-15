@@ -97,6 +97,24 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public void vibrateAmp(int ms, int amp) {
+            try {
+                if (vib == null || !vib.hasVibrator()) return;
+                if (ms < 1) ms = 1;
+                if (ms > 200) ms = 200;
+                if (amp < 1) amp = 1;
+                if (amp > 255) amp = 255;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    if (!vib.hasAmplitudeControl()) amp = VibrationEffect.DEFAULT_AMPLITUDE;
+                    vib.vibrate(VibrationEffect.createOneShot(ms, amp));
+                } else {
+                    vib.vibrate(ms);
+                }
+            } catch (Exception e) { }
+        }
+
+        @JavascriptInterface
         public String insets() {
             try {
                 float d = getResources().getDisplayMetrics().density;
