@@ -1,0 +1,205 @@
+{
+ "res": [
+  {
+   "n": "app avviata",
+   "ok": true,
+   "d": "3701"
+  },
+  {
+   "n": "WebView raggiungibile",
+   "ok": true,
+   "d": "https://localhost/"
+  },
+  {
+   "n": "schermo",
+   "ok": true,
+   "d": "1080x2400"
+  },
+  {
+   "n": "app pronta (__tc)",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "bridge vibrazione nativa",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "insets nativi",
+   "ok": true,
+   "d": "49,0"
+  },
+  {
+   "n": "three.js caricato",
+   "ok": true,
+   "d": "128"
+  },
+  {
+   "n": "three.js locale (nessun CDN)",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "WebGL attivo",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "splash rimossa",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "onboarding mostrato al primo avvio",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "onboarding completato",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "mischiata completata",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "schermata timer",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "timer partito dopo pressione prolungata",
+   "ok": true,
+   "d": "running [\"pointerdown@57310\",\"pointerup@58824\"]"
+  },
+  {
+   "n": "timer fermato con un tocco",
+   "ok": true,
+   "d": "4.56"
+  },
+  {
+   "n": "tempo salvato",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "dopo 5 secondi va nei Tempi",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "riga nuova nella lista",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "audio (AudioContext)",
+   "ok": true,
+   "d": "running"
+  },
+  {
+   "n": "vibrazioni registrate dal sistema",
+   "ok": true,
+   "d": "Previous vibrations for usage TOUCH:\n    createTime: 12-16 08:38:36.130, startTime: 12-16 08:38:36.157, endTime: 12-16 08:38:36.181, durationMs: 51, status: finished, effect: Mono{mEffect=Composed{segments=[Step{amplitude=0.47058824, frequencyHz=0.0, duration=22}], repeat=-1}}, originalEffect: null,"
+  },
+  {
+   "n": "selettore difficoltà presente",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "mischiata Croce generata (spigoli, mosse, ms)",
+   "ok": true,
+   "d": "[4,20,629]"
+  },
+  {
+   "n": "tasto Indietro da Nuova mischiata torna alla home",
+   "ok": true,
+   "d": "home"
+  },
+  {
+   "n": "Indietro dalla home manda l'app in secondo piano",
+   "ok": true,
+   "d": "      topResumedActivity=ActivityRecord{e09347c u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}\n  ResumedActivity: ActivityRecord{e09347c u0"
+  },
+  {
+   "n": "dati salvati dopo riavvio pagina",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "app riprende dopo background",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "stato 3D dopo ripresa +500",
+   "ok": true,
+   "d": "{\"lost\":false,\"raf\":29,\"glOn\":true,\"scale\":-938308006.6549153,\"fr\":{\"cx\":206.09524536132812,\"cy\":294.7886962890625,\"sz\":371.577392578125},\"gW\":412,\"gH\":915,\"iw\":412,\"ih\":915,\"camR\":-17604371.009740777,\"vis\":\"visible\",\"glWrap\":\"on\"}"
+  },
+  {
+   "n": "stato 3D dopo ripresa +2000",
+   "ok": true,
+   "d": "{\"lost\":false,\"raf\":36,\"glOn\":true,\"scale\":-57058567.7072389,\"fr\":{\"cx\":206.09524536132812,\"cy\":294.7886962890625,\"sz\":371.577392578125},\"gW\":412,\"gH\":915,\"iw\":412,\"ih\":915,\"camR\":-2155748.177399079,\"vis\":\"visible\",\"glWrap\":\"on\"}"
+  },
+  {
+   "n": "stato 3D dopo ripresa +3500",
+   "ok": true,
+   "d": "{\"lost\":false,\"raf\":41,\"glOn\":true,\"scale\":-7722036.557069903,\"fr\":{\"cx\":206.09524536132812,\"cy\":294.7886962890625,\"sz\":371.577392578125},\"gW\":412,\"gH\":915,\"iw\":412,\"ih\":915,\"camR\":-480994.5374329267,\"vis\":\"visible\",\"glWrap\":\"on\"}"
+  },
+  {
+   "n": "contesto WebGL non perso dopo ripresa",
+   "ok": true,
+   "d": "false"
+  },
+  {
+   "n": "sessione in corso mostrata",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "bridge vibrazione con intensità",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "chiusura sessione la salva nello storico",
+   "ok": true,
+   "d": "NESSUNA SESSIONE ATTIVA | Parte da sola alla prima risolta, oppure inizia tu. | Inizia | Ancora nessun tempo in questa sessione. | Fai una risolta e comparirà qui. | SESSIONI PASSATE (1) | Sessione 1 "
+  },
+  {
+   "n": "finestra sessione aperta",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "trascinamento corto: finestra resta aperta",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "trascinando in basso la finestra si chiude",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "vibrazione durante il trascinamento (impulsi app)",
+   "ok": true,
+   "d": "impulsi 15"
+  },
+  {
+   "n": "vibrazioni del trascinamento registrate dal sistema",
+   "ok": true,
+   "d": "prima 25 dopo 43"
+  },
+  {
+   "n": "nuova sessione avviata",
+   "ok": true,
+   "d": ""
+  }
+ ],
+ "errs": []
+}
