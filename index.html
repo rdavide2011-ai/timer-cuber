@@ -1084,10 +1084,22 @@ const st=$('#sesStart');if(st)st.addEventListener('click',()=>{startSession();ha
 $$('#timesScroll .item[data-id]').forEach(it=>it.addEventListener('click',()=>openSheet(+it.dataset.id)));
 $$('#timesScroll .sesold').forEach(it=>it.addEventListener('click',()=>openSess(+it.dataset.sid)));
 }
+function openSessSolve(id,k){
+const x=sessions.find(q=>q.id===id);if(!x||!x.solves[k])return;
+const s=x.solves[k],sh=$('#sheet');
+sh.innerHTML=`<div class="grab"></div>
+<div class="muted small">${x.name} · Tempo ${k+1} · ${dateStr(s.ts)}</div>
+<div class="stime">${fmtS(s)}</div>
+<div class="lbl" style="margin:4px 0 0">Mosse di mischiata</div>
+${s.sc?`<div class="scr-txt">${s.sc}</div>`:'<div class="muted small">Non salvate per questo tempo.</div>'}
+<button class="btn ghost" id="ssBack">Indietro</button>`;
+$('#ssBack').onclick=()=>openSess(id);
+haptic('low');
+}
 function openSess(id){
 const x=sessions.find(q=>q.id===id);if(!x)return;
 const i=sessInfo(x.solves),sh=$('#sheet');
-const rows=x.solves.map((s,k)=>`<div class="item" style="animation:none;padding:9px 12px"><span class="n">${k+1}</span><span class="t" style="font-size:17px">${fmtS(s)}</span><span class="d">${dateStr(s.ts)}</span></div>`).reverse().join('');
+const rows=x.solves.map((s,k)=>`<button class="item" data-k="${k}" style="animation:none;padding:9px 12px"><span class="n">${k+1}</span><span class="t" style="font-size:17px">${fmtS(s)}</span><span class="d">${dateStr(s.ts)}</span></button>`).reverse().join('');
 sh.innerHTML=`<div class="grab"></div>
 <div class="stime" style="font-size:26px">${x.name}</div>
 <div class="muted small">${dateStr(x.start)} → ${dateStr(x.end)} · ${durStr(x.end-x.start)}</div>
@@ -1096,6 +1108,7 @@ sh.innerHTML=`<div class="grab"></div>
 <div class="row" style="gap:8px;margin-top:8px"><button class="btn act sm danger" id="soDel" style="flex:1">Elimina</button><button class="btn ghost" id="soClose" style="flex:1;margin:0">Chiudi</button></div>`;
 $('#soDel').onclick=e=>confirmTap(e.currentTarget,()=>{sessions=sessions.filter(q=>q.id!==id);saveSess();closeSheet();renderTimes();toast('Sessione eliminata')});
 $('#soClose').onclick=closeSheet;
+$$('#sheet .list .item[data-k]').forEach(it=>it.addEventListener('click',()=>openSessSolve(id,+it.dataset.k)));
 requestAnimationFrame(()=>{sh.classList.add('on');$('#sheetBg').classList.add('on')});
 }
 /* sheet */
